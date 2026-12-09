@@ -1,9 +1,47 @@
+import { useFormik } from 'formik'
 import React, { useState } from 'react'
 import { FaEye, FaEyeSlash, FaUser } from 'react-icons/fa'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import * as Yup from 'yup'
+import { registerAPI } from '../services/allApi'
+import { ToastContainer, toast } from 'react-toastify';
 
 function Auth({insideRegister}) {
   const [togglePasswordType,setTogglePasswordType]=useState(false)
+  const navigate=useNavigate()
+
+  const formik=useFormik({
+    initialValues:{
+      username:"",
+      email:"",
+      password:""
+    },
+    validationSchema:Yup.object({
+      username:Yup.string().min(3,"Must be atleast 3 characters").required("required"),
+      email:Yup.string().email("Invalid Email").required("required"),
+      password:Yup.string().required("required")
+    }),
+    onSubmit:(values,{resetForm})=>{
+      console.log(values);
+     if(insideRegister){
+      handleRegister(values)
+     }else{
+      console.log("Login Api call");
+    }
+    resetForm()
+     }
+  })
+
+  const handleRegister=async(userData)=>{
+    const result=await registerAPI(userData)
+    console.log(result);
+    if(result.status===201){
+       toast.success("Register successfull...Please login")
+    }else{
+       toast.error(result.response)
+    }
+    navigate('/login')
+  }
   return (
     <div className='w-full min-h-screen flex justify-center items-center bg-[url(landing.png)] bg-cover bg-center text-white'>
       <div className='p-10'>
@@ -13,24 +51,30 @@ function Auth({insideRegister}) {
             <FaUser className='text-3xl'/>
           </div>
           <h1 className='text-2xl'>{insideRegister?"Register":"Login"}</h1>
-          <form className='my-5 w-full'>
+          <form onSubmit={formik.handleSubmit} className='my-5 w-full'>
             {/*Username*/}
             {
               insideRegister &&
-              <input type="text" placeholder='Username' className='bg-white text-black p-2 my-5 w-full rounded' />
+              <>
+              <input name='username' value={formik.values.username} onChange={formik.handleChange} type="text" placeholder='Username' className='bg-white text-black p-2 my-5 w-full rounded' />
+              <div className='text-yellow-400 text-xs mb-4'>{formik.errors.username}</div>
+              </>
             }
             {/*Email*/}
-            <input type="email" placeholder='E-Mail' className='bg-white text-black p-2 mb-5 w-full rounded' />
+            <input name='email' value={formik.values.email} onChange={formik.handleChange} type="email" placeholder='E-Mail' className='bg-white text-black p-2 mb-5 w-full rounded' />
+            <div className='text-yellow-400 text-xs mb-4'>{formik.errors.email}</div>
+              
             {/*Password*/}
               <div className='flex items-center'>
-              <input type={togglePasswordType ? "text":"password"} placeholder='Password' className='bg-white text-black p-2 mb-5 w-full rounded' />
+              <input name='password' value={formik.values.password} onChange={formik.handleChange} type={togglePasswordType ? "text":"password"} placeholder='Password' className='bg-white text-black p-2 mb-5 w-full rounded' />
               {
                 togglePasswordType ?
                 <FaEyeSlash onClick={()=>setTogglePasswordType(!togglePasswordType)} className='text-gray-500 cursor pointer' style={{marginLeft:'-25px',marginTop:'-20px'}}/>
                 :
                 <FaEye onClick={()=>setTogglePasswordType(!togglePasswordType)} className='text-gray-500 cursor-pointer' style={{marginLeft:'-25px',marginTop:'-20px'}}/>
             }
-            </div>    
+            </div>  
+             <div className='text-yellow-400 text-xs mb-4'>{formik.errors.password}</div>
             {/*Forgot password*/}
             <div className='flex justify-between mb-5'>
                <p className='text-xs text-orange-300'>*Never Share your password with others.</p>
@@ -42,7 +86,7 @@ function Auth({insideRegister}) {
            <div className='my-5 text-center'>
              {
               insideRegister?
-              <button className='bg-green-800 w-full p-2 rounded'>Register</button>
+              <button type='submit' className='bg-green-800 w-full p-2 rounded'>Register</button>
               :
               <button className='bg-green-800 w-full p-2 rounded'>Login</button>
              }
@@ -69,6 +113,7 @@ function Auth({insideRegister}) {
         </form>
         </div>
       </div>
+      <ToastContainer position='top-center' theme='colored' autoClose={3000}/>
      </div>
   )
 }
