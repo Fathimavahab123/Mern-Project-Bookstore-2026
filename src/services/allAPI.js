@@ -5,3 +5,8 @@ import apiService from "../API/apiService";
 export const registerAPI=async(userData)=>{
     return await apiService("POST","/register",userData)
 }
+//login API:called by auth component when login button clicked 
+
+export const loginAPI=async(userData)=>{
+    return await apiService("POST","/login",userData)
+}

@@ -3,8 +3,9 @@ import React, { useState } from 'react'
 import { FaEye, FaEyeSlash, FaUser } from 'react-icons/fa'
 import { Link, useNavigate } from 'react-router-dom'
 import * as Yup from 'yup'
-import { registerAPI } from '../services/allApi'
+import { loginAPI, registerAPI } from '../services/allApi'
 import { ToastContainer, toast } from 'react-toastify';
+import { GoogleLogin } from '@react-oauth/google';
 
 function Auth({insideRegister}) {
   const [togglePasswordType,setTogglePasswordType]=useState(false)
@@ -12,7 +13,7 @@ function Auth({insideRegister}) {
 
   const formik=useFormik({
     initialValues:{
-      username:"",
+      username:"Demo",
       email:"",
       password:""
     },
@@ -27,10 +28,30 @@ function Auth({insideRegister}) {
       handleRegister(values)
      }else{
       console.log("Login Api call");
+      handleLogin(values)
     }
     resetForm()
      }
   })
+
+  const handleLogin=async (userData)=>{
+    const result=await loginAPI(userData)
+    console.log(result);
+    if(result.status==200){
+      toast.success("Login successfull")
+      sessionStorage.setItem("token",result.data.token)
+      sessionStorage.setItem("users",JSON.stringify(result.data.user))
+      setTimeout(() => {
+        if(result.data.user.role=='admin'){
+        navigate('/admin')
+      }else{
+        navigate('/')
+      }
+      },2500);
+    }else{
+      toast.error(result.response)
+    }
+  }
 
   const handleRegister=async(userData)=>{
     const result=await registerAPI(userData)
@@ -88,7 +109,7 @@ function Auth({insideRegister}) {
               insideRegister?
               <button type='submit' className='bg-green-800 w-full p-2 rounded'>Register</button>
               :
-              <button className='bg-green-800 w-full p-2 rounded'>Login</button>
+              <button type='submit' className='bg-green-800 w-full p-2 rounded'>Login</button>
              }
           </div>  
           {/*Google Authentication*/}
@@ -97,7 +118,14 @@ function Auth({insideRegister}) {
             <div className='text-center my-5'>
               <p>---------------------------------------or---------------------------------------</p>
               <div className='flex justify-center items-center w-full mt-2'>
-                Google Authantication
+               <GoogleLogin
+                  onSuccess={credentialResponse => {
+                 console.log(credentialResponse);
+               }}
+               onError={() => {
+                 console.log('Login Failed');
+               }}
+               />
               </div>
             </div>
           }  
